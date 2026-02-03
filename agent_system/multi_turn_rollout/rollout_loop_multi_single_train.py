@@ -537,15 +537,12 @@ class MultiAgentTrajectoryCollector:
                         
                 else:
                     # ===== Judger: 生成文本输出 + 结构化摘要 =====
+                    past_for_decoding = past_kv if self.latent_steps > 0 else None
+                    
                     if self.latent_args.think:
                         judger_prompts = [f"{prompt}<think>" for prompt in prompts]
                     else:
                         judger_prompts = prompts
-                    
-                    # 调试：检查 prompts 内容
-                    self.logger.info(f"[DEBUG Judger] prompts count: {len(prompts)}")
-                    for i, p in enumerate(prompts[:2]):  # 只打印前2个
-                        self.logger.info(f"[DEBUG Judger] prompts[{i}] length: {len(p)}, preview: {p[:100] if p else 'EMPTY'}...")
                     
                     judger_encoded = self.model_wrapper.tokenizer(
                         judger_prompts,
@@ -563,7 +560,7 @@ class MultiAgentTrajectoryCollector:
                         max_new_tokens=self.judger_max_new_tokens,
                         temperature=self.temperature,
                         top_p=self.top_p,
-                        past_key_values=None,  # 修改：不使用 past_kv
+                        past_key_values=past_for_decoding,
                     )
                     
                     # 处理输出 & 生成结构化摘要
@@ -872,3 +869,4 @@ class MultiAgentTrajectoryCollector:
         print(f"[MultiAgentTrajectoryCollector] Generated {len(total_batch_list)} trajectories (single model, {self.n_agents} roles)")
         
         return gen_batch_output
+
